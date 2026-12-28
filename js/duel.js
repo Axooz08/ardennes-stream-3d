@@ -22,9 +22,9 @@ function photo(S) {
 function remettre(L) {
   for (let i = 0; i < L.length; i += 2) { const o = L[i], c = L[i + 1]; if (Array.isArray(o)) { o.length = 0; for (const v of c) o.push(v); continue; } for (const k in o) if (!(k in c)) delete o[k]; Object.assign(o, c); }
 }
-export const empreinte = S => S.f.map(f => [f.x, f.y, f.kx, f.ky, f.dmg, f.stocks].map(v => Math.round(v * 1e4)).join()).join('/') + '/' + S.gr;
+export const empreinte = S => S.f.map(f => [f.x, f.y, f.kx, f.ky, f.dmg, f.stocks].map(v => Math.round(v * 1e4)).join()).join('/') + '/' + S.gr + (S.ballon ? '/' + [S.ballon.x, S.ballon.y, S.ballon.vx].map(v => Math.round(v * 1e4)).join() + ',' + S.ballon.pts.join() : '');
 const cle = e => e.t + '|' + (e.f?.i ?? '') + '|' + (e.v?.i ?? '') + '|' + (e.p?.id ?? '') + '|' + (e.id ?? e.k ?? e.kind ?? '');
-const SUR = new Set(['ko', 'end', 'subite', 'swap', 'bonus', 'item']); // annoncés seulement une fois certains
+const SUR = new Set(['ko', 'end', 'subite', 'swap', 'bonus', 'item', 'but']); // annoncés seulement une fois certains
 
 export class Duel {
   constructor(sim, moi) {

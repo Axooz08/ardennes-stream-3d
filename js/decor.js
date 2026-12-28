@@ -72,6 +72,12 @@ export function decor({ Kit, G, bx, rng, TAU, gens }) {
       // éoliennes au loin
       const P = []; for (const [x, z, s] of [[-30, -56, 1.1], [-18, -62, 1], [27, -57, 1.15], [38, -62, 1]]) { k.add(G.cyl(.16, .36, 15, 7), '#fff6ea', [x, Y + 9 * s, z], [0, 0, 0], s).add(bx(.7, .6, 1.4), '#f0e6da', [x, Y + 16.6 * s, z], [0, 0, 0], s); P.push([x, Y + 16.6 * s, z + 1, s]); } g.add(k.mesh()); P.forEach(([x, y, z, s], i) => { const q = new Kit(); q.add(G.sph(.4, 8, 6), '#fff6ea'); for (let j = 0; j < 3; j++) { const a = j / 3 * TAU; q.add(new THREE.CylinderGeometry(.06, .3, 6, 4), '#fff6ea', [-Math.sin(a) * 3.1, Math.cos(a) * 3.1, 0], [0, 0, a * 57.3], [1, 1, .4]); } const m = q.mesh(); m.position.set(x, y, z); m.scale.setScalar(s); g.add(m); up.push(t => { m.rotation.z = -t * .8 - i; }); });
     },
+    nichet(g, up) {
+      const R = rng(27), k = new Kit(); // champignons, lanternes et brume du lac
+      brume(g, up, -5, -20, 7, '#6fd0d8', .35, .6); brume(g, up, -1, -40, 14, '#a07fd0', .4); oiseaux(g, up, 9, 9, -24, '#3a2458', .55);
+      for (let i = 0; i < 26; i++) { const x = (i % 2 ? 1 : -1) * (9.5 + R() * 18), z = -9 - R() * 6, s = .5 + R() * .7; k.add(G.cyl(.09, .13, .7, 6), '#f0e2d0', [x, -4.7 + .35 * s, z], [0, 0, 0], s).add(G.sph(.36, 9, 6), ['#5fe0d0', '#ff8ac0', '#ffd257'][i % 3], [x, -4.7 + .75 * s, z], [0, 0, 0], [s, s * .6, s]); }
+      g.add(k.mesh());
+    },
     rocroi(g, up) {
       oiseaux(g, up, 8, 14, -34, '#4a5a68', .65); const R = rng(16), k = new Kit(), Y = -5; lierre(k, R, -31, 31, Y - .9, -4.6, VERT, 24, ['#fff6e2', '#ffd257']); for (const x of [-21, -12, 12.5, 20]) roseaux(k, R, x, Y - 1.1, -6.2, 10);
       // garnison en bleu et tonneaux de poudre

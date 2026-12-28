@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { toon, merge, tint, place, outlineMat, INK, rbox } from './models.js';
 import { ardennes } from './ardennes.js';
 import { decor } from './decor.js';
+import { court } from './data.js';
 
 const TAU = Math.PI * 2;
 // boîte à arêtes vives pour les lointains : douze triangles au lieu de centaines
@@ -131,7 +132,7 @@ const BUILD = {
       c.textAlign = 'center'; const T = (s, x, y, z, col, w = 9) => { c.font = `400 ${z}px Dela, sans-serif`; c.lineWidth = w; c.lineJoin = 'round'; c.strokeStyle = '#1a0a2e'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
       if (ko > t) { T('K.-O. !', 384, 210, 128, '#ffc52e', 18); T(koT, 384, 300, 46, '#fff'); return; }
       const F = sim ? sim.f.filter(f => !f.log).slice(0, 4) : []; if (!F.length) { T('PARC DES EXPOSITIONS', 384, 160, 46, '#ffc52e'); T('Charleville-Mézières', 384, 235, 42, '#fff'); T('Ce soir : ça cogne', 384, 310, 36, '#8ff0ff'); return; }
-      T('PARC DES EXPOSITIONS', 384, 62, 38, '#ffc52e'); F.forEach((f, i) => { const x = 768 / F.length * (i + .5), z = F.length > 2 ? 58 : 92; T(f.boss ? 'BOSS' : f.out ? '—' : `${Math.floor(f.dmg)} %`, x, 215, z, ['#ff6a5c', '#5fc4ff', '#ffd84d', '#7be08a'][f.i], 12); T(f.ch.name, x, 285, Math.min(F.length > 2 ? 28 : 40, (768 / F.length - 20) / f.ch.name.length / .62), '#fff', 7); });
+      T('PARC DES EXPOSITIONS', 384, 62, 38, '#ffc52e'); F.forEach((f, i) => { const x = 768 / F.length * (i + .5), z = F.length > 2 ? 58 : 92; T(f.boss ? 'BOSS' : f.out ? '—' : `${Math.floor(f.dmg)} %`, x, 215, z, ['#ff6a5c', '#5fc4ff', '#ffd84d', '#7be08a'][f.i], 12); const n = F.length > 2 ? court(f.ch) : f.ch.name; T(n, x, 285, Math.min(F.length > 2 ? 32 : 40, (768 / F.length - 24) / n.length / .8), '#fff', 7); });
     }; draw(null, 0);
     // projecteurs
     const L = [], cols = ['#ff4b8a', '#2bd8ff', '#ffc52e', '#9b6bff']; const cg = new THREE.ConeGeometry(2.5, 26, 18, 1, true); cg.translate(0, -13, 0); for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: cols[i % 4], transparent: true, opacity: .17, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.set((i - 2.5) * 5, 12.6, -21); g.add(m); L.push(m); } let beat = 0; up.push((t, dt) => { beat = Math.max(0, beat - dt * 1.4); L.forEach((m, i) => { m.rotation.set(.42 + Math.sin(t * .7 + i) * .3, 0, Math.sin(t * .9 + i * 1.3) * .55); m.material.opacity = .13 + .07 * Math.sin(t * 6.8 + i * 2) + beat * .18; }); });

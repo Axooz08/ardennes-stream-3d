@@ -238,7 +238,7 @@ const MOULES = [
 ];
 
 // Équilibrage : force de chacun, réglée sur des milliers de combats entre ordinateurs
-const EQ = { charly: 0.962, twig: 1.002, binks: 1.107, thomas: 0.935, rimka: 0.983, boris: 1.094, hello: 0.992, mike: 0.947, lord: 1.105, mehdi: 0.947, mos: 1.186, sofiane: 0.951, assountina: 1.066, panda: 1.069, gonzague: 0.927, juds: 1.036, rimbaud: 1.009, clay: 0.896, yoni: 0.957, boum: 0.917 };
+const EQ = { charly: 0.962, twig: 1.045, binks: 1.107, thomas: 0.95, rimka: 0.983, boris: 1.094, hello: 0.992, mike: 0.947, lord: 1.105, mehdi: 0.947, mos: 1.23, sofiane: 0.951, assountina: 1.085, panda: 1.069, gonzague: 0.927, juds: 0.995, rimbaud: 1.009, clay: 0.845, yoni: 0.957, boum: 0.906 };
 const C = (id, name, title, role, blurb, moule, o) => {
   const q = MOULES.find(x => x.id === moule), z = q.moves, mv = { ...z.moves }, { mix = {}, moves = {}, pow = 1, reach = 1, slow = 1, ...r } = o, J = METIERS[id];
   for (const [k, w] of Object.entries({ ...mix, ...J.mix })) mv[k] = MOULES.find(x => x.id === w).moves.moves[k]; for (const k of ['nspc', 'sspc', 'uspc', 'dspc', 'ult', ...Object.keys(moves)]) { mv[k] = { ...mv[k], ...moves[k], ...J.moves[k] }; if (mv[k].fige && mv[k].hits) mv[k].hits = mv[k].hits.map(h => h.link ? h : { ...h, fige: h.fige || mv[k].fige }); }
@@ -268,11 +268,13 @@ export const CHARS = [
   C('lord', 'The Lord', 'DJ', 'Basses lourdes', 'Il monte le son, et toute l’arène saute avec lui.', 'onda', { stats: st(3, 4, 3, 3), h: 1.75, jumps: 1, w: 94, pow: 1.1, skins: ['#8a6a44', '#3f6b52', '#7a2f3a', '#3a5a9a'], look: { dark: 80, gain: 3, lift: .3 }, duo: '#7a9ac8', glow: '#c9e09a', mix: { nspc: 'grouin', sspc: 'piko', uspc: 'hulotte', dspc: 'galopin', ult: 'grouin' }, }),
   C('gonzague', 'Charles de Gonzague', 'Le fondateur', 'Poids lourd', 'La statue est descendue de son socle. Un seul smash suffit souvent.', 'brok', { stats: st(5, 1, 5, 4), h: 2.1, r: .56, skins: ['#8a8468', '#5f9e86', '#b5653f', '#7a86a8'], look: { on: ['hip', 'tor', 'head', 'aL', 'aR', 'fL', 'fR', 'lL', 'lR', 'sL', 'sR'], all: 1, gain: 2.4, lift: .2 }, duo: '#ffb347', glow: '#ffce8a', moves: { nspc: { anim: 'slashH' } }, }),
 ];
+const COURT = { mos: 'M.Ö.S', clay: 'Clay J', lord: 'The Lord' };
+export const court = q => COURT[q.id] || q.id[0].toUpperCase() + q.id.slice(1); // nom sur une ligne, là où la place manque
 export const charById = id => SPECIAL[id] || CHARS.find(c => c.id === id);
 for (const c of CHARS) c.skins.push(['#f0b429', '#fff4d6', '#ff4b33']); // tenue d'or : vaincre la Vouivre avec ce combattant
 // Le grand boss : n'a pas de coups ordinaires, la simulation pilote ses attaques
 const VOUIVRE = { id: 'vouivre', name: 'La Vouivre', title: 'Gardienne du courant', stats: { Portée: 3 }, w: 999, h: 2.1, r: 1.15, run: 0, air: 0, acc: 0, grav: 0, fall: 0, jump: 0, dj: 0, jumps: 0, skins: [['#2f8f86', '#c9f2d0', '#ff3f6b']], sp: ['', '', '', '', ''], how: [], moves: {} };
-const SPECIAL = { vouivre: VOUIVRE, rondin: { ...VOUIVRE, id: 'rondin', name: 'Le rondin', title: '', w: 100, h: 1.9, r: .6, skins: [['#8a5a3a', '#f0cf9a', '#7f9a45']] } };
+const SPECIAL = { vouivre: VOUIVRE, sanglier: { ...VOUIVRE, id: 'sanglier', name: 'Le Woinic', title: 'Sanglier de fer', h: 2.6, r: 1.5, skins: [['#a4a8b8', '#6d7186', '#ffb347']] }, bayard: { ...VOUIVRE, id: 'bayard', name: 'Le cheval Bayard', title: 'Monture des quatre fils Aymon', h: 2.7, r: 1.35, skins: [['#7d5238', '#d9a83a', '#ffd257']] }, cubilot: { ...VOUIVRE, id: 'cubilot', name: 'Le Cubilot', title: 'Vieux four de Nouzonville', h: 2.7, r: 1.3, skins: [['#5b6274', '#ffc52e', '#ff6a2e']] }, rondin: { ...VOUIVRE, id: 'rondin', name: 'Le rondin', title: '', w: 100, h: 1.9, r: .6, skins: [['#8a5a3a', '#f0cf9a', '#7f9a45']] } };
 
 export const PROJ = {
   needle: { vx: .27, vy: 0, g: 0, r: .3, d: 5, a: 45, b: 18, k: 34, life: 52, dy: 1.1, n: 3, spread: .035 },
@@ -307,13 +309,24 @@ export const PROJ = {
   onde: { vx: .19, vy: 0, g: 0, r: .55, d: 9, a: 72, b: 50, k: 46, life: 110, dy: 0, pierce: 1 },
   cristal: { vx: 0, vy: -.19, g: .0012, r: .46, d: 9, a: 70, b: 42, k: 50, life: 130, dy: 0, shard: 1 },
   pilier: { vx: 0, vy: 0, g: 0, r: 1, d: 12, a: 84, b: 54, k: 54, life: 26, dy: 0, pierce: 1 },
+  motte: { vx: .1, vy: .15, g: .006, r: .48, d: 9, a: 60, b: 42, k: 50, life: 150, dy: 0 },
+  scorie: { vx: 0, vy: 0, g: .0075, r: .42, d: 9, a: 62, b: 42, k: 48, life: 150, dy: 0, lit: 'feu' },
+  fonte: { vx: 0, vy: 0, g: 0, r: .62, d: 8, a: 84, b: 56, k: 20, life: 105, dy: 0, pierce: 1 },
+  lance: { vx: 0, vy: 0, g: .0062, r: .4, d: 10, a: 56, b: 48, k: 58, life: 150, dy: 0 },
+  boulon: { vx: 0, vy: -.17, g: .001, r: .46, d: 9, a: 70, b: 42, k: 50, life: 130, dy: 0 },
   ardoise: { vx: 0, vy: -.1, g: .0016, r: .5, d: 12, a: 62, b: 48, k: 66, life: 200, dy: 0, shard: 1 },
   // colères des arènes
   jetfeu: { vx: 0, vy: 0, g: 0, r: 1.05, d: 11, a: 80, b: 50, k: 56, life: 34, dy: 0, pierce: 1 },
   woinic: { vx: .3, vy: 0, g: 0, r: 1.1, d: 15, a: 56, b: 56, k: 56, life: 150, dy: 0, pierce: 1 },
+  chauve: { vx: .2, vy: 0, g: 0, r: .5, d: 5, a: 66, b: 36, k: 40, life: 200, dy: 0, pierce: 1 },
+  coulee: { vx: .085, vy: 0, g: 0, r: .72, d: 9, a: 72, b: 48, k: 48, life: 150, dy: 0, pierce: 1 },
+  poche: { vx: .085, vy: 0, g: 0, r: .72, d: 9, a: 72, b: 48, k: 48, life: 150, dy: 0, pierce: 1 },
   boulet: { vx: .16, vy: -.2, g: .0001, r: .42, d: 12, a: 62, b: 48, k: 58, life: 150, dy: 0, boom: 1 },
   chant: { vx: 0, vy: 0, g: 0, r: 1.4, d: 3, a: 70, b: 20, k: 10, life: 40, dy: 0, pierce: 1, fige: [80, 'dodo'] },
   cloche: { vx: 0, vy: -.2, g: .0003, r: .8, d: 13, a: 68, b: 48, k: 60, life: 150, dy: 0 },
+  neige: { vx: .3, vy: .07, g: .0065, r: .48, d: 9, a: 60, b: 26, k: 20, life: 150, dy: 1.4, fige: [72, 'gel'] },
+  nuton: { vx: .085, vy: 0, g: 0, r: .5, d: 5, a: 62, b: 32, k: 42, life: 560, dy: 0, keep: 1, nuton: 1 },
+  marcassin: { vx: .25, vy: 0, g: 0, r: .72, d: 10, a: 58, b: 50, k: 56, life: 170, dy: 0, pierce: 1 },
   bomb: { vx: .25, vy: .14, g: .0085, r: .5, d: 18, a: 55, b: 56, k: 66, life: 200, dy: 1.5, boom: 1 },
 };
 
@@ -359,6 +372,14 @@ export const STAGES = [
     id: 'mezieres', name: 'Basilique de Mézières', sub: 'Notre-Dame d’Espérance, ses vitraux et ses cloches', x1: -8, x2: 8, thick: 1.6, ard: 1,
     plats: [{ w: 3, at: () => [-5, 2.6] }, { w: 3, at: () => [5, 2.6] }, { w: 2.6, at: t => { const a = Math.sin(t * TAU / 520) * .62; return [Math.sin(a) * 6.4, 10.9 - Math.cos(a) * 6]; } }],
   },
+  {
+    id: 'nichet', name: 'Grottes de Nichet', sub: 'Fromelennes, près de Givet : un lac sous la terre, mille chauves-souris', x1: -7.7, x2: 7.7, thick: 1.6, ard: 1,
+    plats: [{ w: 2.6, at: () => [-5.3, 2.2] }, { w: 2.6, at: () => [5.3, 2.2] }, { w: 3.2, at: t => [0, 3.7 + Math.sin(t * TAU / 640) * .5] }],
+  },
+  {
+    id: 'fonderie', name: 'Fonderie de Nouzonville', sub: 'Vallée de la Meuse : les marteaux cognent, la fonte coule', x1: -8, x2: 8, thick: 1.6, ard: 1,
+    plats: [{ w: 2.8, at: t => [-4.9, 2.6 + Math.sin(t * TAU / 560) * .8] }, { w: 2.8, at: t => [4.9, 2.6 - Math.sin(t * TAU / 560) * .8] }, { w: 2.6, at: () => [0, 5.2] }],
+  },
 ];
 export const BLAST = { x: 17.5, top: 14, bot: -8.5 };
 
@@ -370,5 +391,7 @@ export const MODS = {
   turbo: ['Turbo', 'Le combat est accéléré.'],
   explosif: ['Poudrière', 'Chaque coup projette bien plus loin.'],
   festival: ['Festival', 'Une pluie d’objets, sans arrêt.'],
+  hiver: ['Neige', 'Le sol glisse et les boules de neige pleuvent.'],
   ultime: ['Jauges folles', 'Les attaques ultimes se chargent trois fois plus vite.'],
+  nutons: ['Nutons', 'Chacun a son lutin, qui revient toutes les 12 secondes.'],
 };

@@ -2,6 +2,8 @@
 import * as THREE from '../lib/three.module.min.js';
 import { rig, rim, toon, tint, place, outlineMat, INK } from './models.js';
 import { charById } from './data.js';
+import { sanglier } from './sanglier.js';
+import { bayard } from './bayard.js';
 
 const D = Math.PI / 180, NS = 14, BN = ['head', 'jaw', ...Array.from({ length: NS }, (_, i) => 's' + i), 'wL', 'vL', 'wR', 'vR', 'gem', 'lid'], UNIT = BN.map(() => new THREE.Matrix4());
 const sph = (r, a = 16, b = 12) => new THREE.SphereGeometry(r, a, b), cone = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n), cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
@@ -44,6 +46,7 @@ export class BossModel {
     this.t = 0; this.yaw = -1; this.pitch = 0; this.jaw = 0; this.ax = 0; this.flap = 0; this.flashT = 0; this.sq = this.sqv = 0; this.shut = 0;
   }
   update(f, dt) {
+    if (f.dur) this.mat.color.setRGB(.62, .5, .66); // féroce : robe sombre
     this.t += dt; const t = this.t, n = this.n, k = Math.min(1, dt * 9), a = f.act || 'garde', low = a === 'sonnee' || a === 'mort';
     this.flashT = Math.max(0, this.flashT - dt); this.sq *= .9;
     this.yaw += ((f.face || 1) - this.yaw) * Math.min(1, dt * 7); let vy = 0; if (this.ly !== undefined && dt) vy = (f.y - this.ly) / dt; this.ly = f.y;
@@ -57,6 +60,83 @@ export class BossModel {
       S.position.set(x, y, z); const dx = lx - x, dy = ly - y, dz = lz - z, h = Math.hypot(dx, dz) || .01; S.rotation.set(-Math.atan2(dy, h), Math.atan2(dx, dz), 0); S.scale.z = Math.max(.8, Math.min(1.7, Math.hypot(h, dy) / 1.05)); lx = x; ly = y; lz = z;
     }
     this.flap += dt * (a === 'plonge' ? 3 : low ? 1.5 : a === 'garde' ? 5 : 6.5); const fl = Math.sin(this.flap) * (a === 'plonge' ? .15 : .5), up = low ? -.55 : a === 'plonge' ? .3 : .42; n.wL.rotation.set(-.2, -.35, up + fl); n.wR.rotation.set(-.2, .35, -up - fl); n.vL.rotation.set(0, -.2, fl * .8 - .2); n.vR.rotation.set(0, .2, -fl * .8 + .2);
+  }
+  dispose() { this.skel.dispose(); this.mat.dispose(); this.gmat.dispose(); this.omat.dispose(); }
+}
+// Le Woinic descendu de son socle : la même tôle que la statue de l'A34, animée d'un bloc
+let geoW = null;
+export class WoinicModel {
+  constructor(f) {
+    if (!geoW) { const P = sanglier(); geoW = new THREE.BufferGeometry(); geoW.setAttribute('position', new THREE.BufferAttribute(P, 3)); geoW.scale(2.3, 2.3, 2.3); geoW.rotateY(-Math.PI / 2); geoW.translate(0, .574 * 2.3, 0); geoW.computeVertexNormals();
+      const ac = ['#9094a4', '#868a9c', '#a4a8b8', '#80849a', '#a39a98'].map(c => new THREE.Color(c)), col = new Float32Array(P.length); for (let i = 0; i < P.length / 9; i++) { const c = ac[i * 7919 % 5]; for (let j = 0; j < 3; j++) col.set([c.r, c.g, c.b], i * 9 + j * 3); } geoW.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+    this.id = 'sanglier'; this.ch = charById('sanglier'); this.f = f; this.h = 2.6; this.root = new THREE.Group(); this.g = new THREE.Group(); this.root.add(this.g); this.mat = rim(toon({ vertexColors: true, side: THREE.DoubleSide })); this.omat = outlineMat(.045);
+    const m = new THREE.Mesh(geoW, this.mat); m.castShadow = true; this.g.add(m, new THREE.Mesh(geoW, this.omat)); this.g.rotation.order = 'YXZ'; this.t = 0; this.yaw = Math.PI; this.p = this.r = 0; this.flashT = 0; this.sq = this.sqv = 0;
+  }
+  update(f, dt) {
+    this.t += dt; const t = this.t, a = f.act || 'garde', k = Math.min(1, dt * 10), g = this.g; this.flashT = Math.max(0, this.flashT - dt); this.sq *= .9;
+    const court = a === 'charge' && f.vx, bouge = this.lx !== undefined && Math.abs(f.x - this.lx) > .004; this.lx = f.x; this.yaw += ((f.face < 0 ? Math.PI : 0) - this.yaw) * Math.min(1, dt * 8);
+    let p = Math.sin(t * 1.8) * .015, r = 0, y = 0, x = 0; // p : tangage (nez en l'air si positif), r : roulis
+    if (court) { p = Math.sin(t * 26) * .12; y = Math.abs(Math.sin(t * 26)) * .22; } else if (a === 'charge') { p = -.16 + Math.max(0, Math.sin(t * 15)) * .1; x = Math.sin(t * 40) * .03; } else if (a === 'mottes') p = Math.sin(t * 14) * .2; else if (a === 'boulons') { r = Math.sin(t * 34) * .09; p = .12; } else if (a === 'cri') { p = .3; x = Math.sin(t * 50) * .05; } else if (a === 'sonnee') { r = Math.sin(t * 3) * .13; p = -.1; } else if (a === 'mort') { const u = Math.min(1, f.at / 110); r = u * u * 1.35 + Math.sin(t * 40) * .04 * (1 - u); y = u * .35; } else if (f.y > .05) p = a === 'pas' ? .22 : .1; else if (bouge) { p = Math.sin(t * 13) * .05; y = Math.abs(Math.sin(t * 13)) * .08; }
+    this.p += (p - this.p) * Math.min(1, dt * 22); this.r += (r - this.r) * k; g.rotation.set(this.r, this.yaw, this.p); const s = this.sq || 0; g.scale.set(1 + s * .4, 1 - s * .6, 1 + s * .4); g.position.set(x - (f.recoil || 0) * f.face * .3, y, 0);
+    const R = f.rage && a !== 'mort' ? .5 + Math.sin(t * 7) * .5 : 0; if (f.blanc) this.mat.color.setRGB(1.75, 1.95 - R * .9, 2.1 - R * 1.1); else { const N = f.dur && a !== 'mort' ? .56 : 1; this.mat.color.setRGB(N + (1 - N) * R, N * (1 - R * .28), N * (1 - R * .34)); } // couvert de givre, ou robe sombre pour le féroce
+  }
+  dispose() { this.mat.dispose(); this.omat.dispose(); }
+}
+// Bayard descendu de son rocher, les quatre frères en selle. Le modèle est cabré : au sol, on le remet d'aplomb
+let geoB = null;
+export class BayardModel {
+  constructor(f) {
+    if (!geoB) { geoB = bayard(['#8a5a3c', '#4a3028', '#9aa0b0', '#c9ced8', '#c23a3a', '#3a6fb8', '#4a9458', '#dd9a2a', '#e6b444', '#5a2f3a', '#e0ac84']); geoB.rotateY(Math.PI); geoB.translate(-1.6, 0, 0); geoB.scale(.4, .4, .4); geoB.computeVertexNormals(); }
+    this.id = 'bayard'; this.ch = charById('bayard'); this.f = f; this.h = 2.7; this.root = new THREE.Group(); this.g = new THREE.Group(); this.root.add(this.g); this.mat = rim(toon({ vertexColors: true })); this.omat = outlineMat(.035);
+    const m = new THREE.Mesh(geoB, this.mat); m.castShadow = true; this.g.add(m, new THREE.Mesh(geoB, this.omat)); this.oeil = new THREE.MeshBasicMaterial({ color: '#1d1420' }); const og = new THREE.SphereGeometry(.045, 8, 6); for (const s of [-1, 1]) { const e = new THREE.Mesh(og, this.oeil); e.position.set((3.98 - 1.6) * .4, 6.98 * .4, s * .285 * .4); this.g.add(e); }
+    this.og = og; this.g.rotation.order = 'YXZ'; this.t = 0; this.yaw = Math.PI; this.p = -.3; this.r = 0; this.flashT = 0; this.sq = this.sqv = 0;
+  }
+  update(f, dt) {
+    this.t += dt; const t = this.t, a = f.act || 'garde', g = this.g, bouge = this.lx !== undefined && Math.abs(f.x - this.lx) > .004, vy = this.ly === undefined || !dt ? 0 : (f.y - this.ly) / dt; this.lx = f.x; this.ly = f.y; this.flashT = Math.max(0, this.flashT - dt); this.sq *= .9; this.yaw += ((f.face < 0 ? Math.PI : 0) - this.yaw) * Math.min(1, dt * 8);
+    const AP = -.3; let p = AP + Math.sin(t * 1.8) * .02, r = 0, y = 0, x = 0; // AP : assiette au sol
+    if (f.y > .05) p = AP + Math.max(-.35, Math.min(.4, vy * .035)); else if (a === 'galop') { p = AP - .08 + Math.max(0, Math.sin(t * 16)) * .12; x = Math.sin(t * 40) * .03; } else if (f.cabre > 0) p = AP + f.cabre * .55; else if (a === 'lances') r = Math.sin(t * 12) * .05; else if (a === 'sonnee') { p = AP - .1 + Math.sin(t * 5) * .03; r = Math.sin(t * 3) * .1; } else if (a === 'mort') { const u = Math.min(1, f.at / 110); r = u * u * 1.35 + Math.sin(t * 40) * .04 * (1 - u); y = u * .5; } else if (bouge) { p = AP + Math.sin(t * 15) * .07; y = Math.abs(Math.sin(t * 15)) * .1; }
+    this.p += (p - this.p) * Math.min(1, dt * 20); this.r += (r - this.r) * Math.min(1, dt * 10); g.rotation.set(this.r, this.yaw, this.p); const s = this.sq || 0; g.scale.set(1 + s * .4, 1 - s * .6, 1 + s * .4); g.position.set(x - (f.recoil || 0) * f.face * .3, y, 0);
+    const R = f.rage && a !== 'mort' ? .5 + Math.sin(t * 7) * .5 : 0, N = f.dur && a !== 'mort' ? .6 : 1; this.mat.color.setRGB(N + (1.25 - N) * R, N * (1 - R * .24), N * (1 - R * .34));
+  }
+  dispose() { this.mat.dispose(); this.omat.dispose(); this.oeil.dispose(); this.og.dispose(); }
+}
+// Le Cubilot : le vieux four de la fonderie, debout. Un marteau-pilon à droite, une poche de coulée à gauche
+let geoC = null; const CN = ['corps', 'porte', 'bD', 'bG', 'jD', 'jG'];
+function four() {
+  const solid = {}, glow = {}, P = (j, g, col, p, r, s, gl) => { g = tint(place(g.index ? g.toNonIndexed() : g, p, r, s), col); ((gl ? glow : solid)[j] ??= []).push(g); }, box = (x, y, z) => new THREE.BoxGeometry(x, y, z), tor = (r, t) => new THREE.TorusGeometry(r, t, 8, 22);
+  const T0 = '#5b6274', T1 = '#454b5c', T2 = '#8a92a6', J = '#ffc52e', B = '#b5553c';
+  // cuve : tôle, briques et cercles rivetés ; elle regarde vers +z
+  P('corps', cyl(.98, 1.16, 1.5, 20), T0, [0, 1.35, 0]); P('corps', cyl(1.16, .9, .4, 20), T1, [0, .42, 0]); P('corps', cyl(.6, .98, .42, 20), B, [0, 2.3, 0]);
+  for (const [y, r] of [[.66, 1.17], [1.98, 1.01]]) { P('corps', tor(r, .075), J, [0, y, 0], [90, 0, 0]); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; P('corps', sph(.06, 6, 5), T1, [Math.sin(a) * (r + .06), y, Math.cos(a) * (r + .06)]); } }
+  P('corps', cyl(.36, .42, .75, 14), T1, [0, 2.8, 0]); P('corps', tor(.38, .08), J, [0, 3.14, 0], [90, 0, 0]); P('corps', cyl(.31, .31, .06, 14), '#ff8a2e', [0, 3.17, 0], [0, 0, 0], 1, 1); P('corps', cyl(.12, .12, 1.3, 8), T2, [.62, 2.45, -.5]); P('corps', cyl(.17, .12, .2, 8), T2, [.62, 3.15, -.5]);
+  // yeux de chauffe et gueule
+  for (const s of [-1, 1]) { P('corps', tor(.2, .06), T2, [s * .42, 1.74, .93], [-8, s * 22, 0]); P('corps', sph(.17, 12, 9), '#fff0a0', [s * .42, 1.74, .9], [0, 0, 0], [1, 1, .5], 1); P('corps', sph(.07, 8, 6), INK, [s * .39, 1.72, 1.02], [0, 0, 0], [.8, 1.4, .5], 1); P('corps', box(.44, .12, .16), T1, [s * .42, 1.99, .98], [0, s * 22, s * -17]); }
+  P('corps', box(1.16, .68, .2), T1, [0, 1.12, 1]); P('corps', box(.98, .52, .06), '#ff6a1f', [0, 1.12, 1.1], [0, 0, 0], 1, 1); P('corps', box(.7, .3, .07), '#ffd257', [0, 1.05, 1.11], [0, 0, 0], 1, 1); for (let i = -1; i < 2; i++) P('corps', cone(.1, .2, 4), T2, [i * .3, 1.33, 1.15], [180, 45, 0]);
+  P('porte', box(1.1, .58, .12), T2, [0, -.29, .04]); for (let i = -1; i < 2; i++) P('porte', box(.09, .34, .05), '#ff8a2e', [i * .28, -.3, .1], [0, 0, 0], 1, 1); P('porte', box(1.16, .12, .18), J, [0, 0, .04]);
+  // bras : épaules, tuyaux, marteau et poche
+  for (const [j, s] of [['bD', 1], ['bG', -1]]) { P(j, sph(.33, 14, 10), J, [0, 0, 0]); P(j, cyl(.17, .15, 1, 10), T2, [s * .16, -.45, .12], [-14, 0, s * 16]); P(j, tor(.18, .05), T1, [s * .2, -.62, .16], [90, 0, 0]); }
+  P('bD', cyl(.12, .12, 1.5, 8), '#8a5a3a', [.3, -1, .62], [90, 0, 0]); P('bD', box(.72, .86, .62), T1, [.3, -1, 1.35]); P('bD', box(.8, .16, .7), J, [.3, -.66, 1.35]); P('bD', box(.8, .16, .7), T2, [.3, -1.38, 1.35]);
+  P('bG', cyl(.52, .38, .7, 14), T1, [-.3, -1.05, .35]); P('bG', tor(.52, .07), J, [-.3, -.72, .35], [90, 0, 0]); P('bG', cyl(.44, .44, .06, 14), '#ffb02e', [-.3, -.74, .35], [0, 0, 0], 1, 1); P('bG', cone(.16, .3, 4), T1, [-.3, -.74, .9], [90, 0, 0]);
+  for (const [j, s] of [['jD', 1], ['jG', -1]]) { P(j, cyl(.24, .28, .42, 10), T2, [0, -.12, 0]); P(j, box(.62, .26, .9), T1, [0, -.3, .12]); P(j, box(.66, .1, .3), J, [0, -.26, .5]); }
+  return { solid: rig(solid, CN), glow: rig(glow, CN) };
+}
+export class CubilotModel {
+  constructor(f) {
+    geoC ||= four(); this.id = 'cubilot'; this.ch = charById('cubilot'); this.f = f; this.h = 2.7; this.mat = rim(toon({ vertexColors: true })); this.gmat = new THREE.MeshBasicMaterial({ vertexColors: true }); this.omat = outlineMat(.04);
+    this.root = new THREE.Group(); const n = this.n = {}; for (const j of CN) { n[j] = new THREE.Group(); n[j].rotation.order = 'YXZ'; } this.root.add(n.corps, n.jD, n.jG); n.corps.add(n.porte, n.bD, n.bG); n.porte.position.set(0, 1.42, 1.12); n.bD.position.set(1.18, 1.75, .05); n.bG.position.set(-1.18, 1.75, .05);
+    this.skel = new THREE.Skeleton(CN.map(j => n[j]), CN.map(() => new THREE.Matrix4())); [[geoC.solid, this.mat], [geoC.solid, this.omat], [geoC.glow, this.gmat]].forEach(([g, m], i) => { const q = new THREE.SkinnedMesh(g, m); q.bind(this.skel, new THREE.Matrix4()); q.frustumCulled = false; q.castShadow = i === 0; this.root.add(q); });
+    this.t = 0; this.yaw = -1; this.pas = 0; this.o = this.b = this.v = this.p = this.r = 0; this.flashT = 0; this.sq = this.sqv = 0;
+  }
+  update(f, dt) {
+    this.t += dt; const t = this.t, n = this.n, a = f.act || 'garde', k = Math.min(1, dt * 12), bouge = this.lx === undefined ? 0 : Math.abs(f.x - this.lx); this.lx = f.x; this.flashT = Math.max(0, this.flashT - dt); this.sq *= .9; this.yaw += ((f.face || 1) - this.yaw) * Math.min(1, dt * 8);
+    const low = a === 'sonnee' || a === 'mort', air = f.y > .3, Y = this.yaw * 52 * D, c = Math.cos(Y), s = Math.sin(Y); this.pas += bouge > .004 ? dt * 11 : 0; const m = bouge > .004 && !air ? Math.sin(this.pas) : 0;
+    this.o += ((f.open || 0) - this.o) * k; this.b += ((f.bras || 0) - this.b) * Math.min(1, dt * ((f.bras || 0) < this.b ? 40 : 14)); this.v += ((f.verse || 0) - this.v) * k;
+    const tir = a === 'tirage' && f.open ? 1 : 0; this.p += ((low ? .26 : tir ? -.12 : a === 'braises' ? Math.sin(t * 22) * .07 : this.b * -.16) - this.p) * k; this.r += ((low ? Math.sin(t * 3) * .1 : m * .07) - this.r) * k;
+    n.corps.rotation.set(this.p, Y, this.r); n.corps.position.set((tir ? Math.sin(t * 46) * .035 : 0) - (f.recoil || 0) * (f.face || 1) * .3, .34 + Math.abs(m) * .07 + (low ? -.12 : Math.sin(t * 2) * .025), 0); const q = this.sq || 0, G = 1 + tir * Math.sin(t * 9) * .04 + (a === 'braises' ? Math.sin(t * 22) * .03 : 0); n.corps.scale.set(G + q * .4, 1 - q * .5, G + q * .4);
+    n.porte.rotation.x = -this.o * 1.9 - (low ? .5 + Math.sin(t * 8) * .1 : 0);
+    n.bD.rotation.set(low ? .5 : -this.b * 2.3 + Math.sin(t * 2) * .05 - m * .15, 0, low ? .2 : 0); n.bG.rotation.set(low ? .3 : -this.v * 1.1 + Math.sin(t * 2 + 1) * .05 + m * .15, 0, -this.v * .5); n.bG.position.z = .05 + this.v * .3;
+    for (const [j, e, w] of [['jD', 1, m], ['jG', -1, -m]]) { const x = e * .5, z = air ? -.1 : w * .3; n[j].position.set(x * c + z * s, .42 + Math.max(0, w) * .16, z * c - x * s); n[j].rotation.set(air ? .5 : 0, Y, 0); }
+    const R = f.rage && a !== 'mort' ? .5 + Math.sin(t * 7) * .5 : 0, N = f.dur && a !== 'mort' ? .62 : 1, L = a === 'mort' ? Math.max(.25, 1 - (f.at || 0) / 90) : low ? .55 : .88 + Math.sin(t * 5) * .08 + this.o * .2; this.mat.color.setRGB(N + (1.25 - N) * R, N * (1 - R * .28), N * (1 - R * .4)); this.gmat.color.setScalar(L);
   }
   dispose() { this.skel.dispose(); this.mat.dispose(); this.gmat.dispose(); this.omat.dispose(); }
 }

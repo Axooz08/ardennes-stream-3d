@@ -97,11 +97,15 @@ const JN = ['hip', 'tor', 'head', 'aL', 'fL', 'aR', 'fR', 'lL', 'sL', 'lR', 'sR'
 const BN = JN, K = 1 / 20000;
 // — Personnages : un maillage texturé par combattant, chargé à la demande —
 const packs = new Map(), skinsT = new Map(), IDENT = new THREE.Matrix4();
-export function loadPerso(id) {
-  let p = packs.get(id); if (p) return p;
+// deux téléchargements à la fois : tout demander ensemble faisait tout arriver à la fin. Ce qui va être affiché passe devant ce qu'on prépare.
+const attente = []; let encours = 0;
+const suivant = () => { while (encours < 2 && attente.length) { const t = attente.shift(); let libre = 0; const fini = () => { if (!libre) { libre = 1; encours--; suivant(); } }; encours++; t.go().then(fini, fini); setTimeout(fini, 9000); /* un téléchargement bloqué ne retient pas les autres */ } };
+const file = (id, go, vite) => new Promise((ok, ko) => { attente[vite ? 'unshift' : 'push']({ id, go: () => { const q = go(); q.then(ok, ko); return q; } }); suivant(); });
+export function loadPerso(id, vite) {
+  let p = packs.get(id); if (p) { const i = vite ? attente.findIndex(t => t.id === id) : -1; if (i > 0) attente.unshift(...attente.splice(i, 1)); return p; }
   const img = () => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error(id)); i.src = `persos/${id}.webp`; });
   const get = () => Promise.all([fetch(`persos/${id}.json`).then(r => { if (!r.ok) throw new Error(id); return r.json(); }), img()]);
-  p = get().catch(() => new Promise(r => setTimeout(r, 900)).then(get)).then(([j, im]) => {
+  p = file(id, () => get().catch(() => new Promise(r => setTimeout(r, 900)).then(get)), vite).then(([j, im]) => {
     const raw = atob(j.b), u = new Uint8Array(raw.length); for (let i = 0; i < u.length; i++) u[i] = raw.charCodeAt(i);
     const at = (k, T) => new T(u.buffer, j.parts[k][0], j.parts[k][1] / T.BYTES_PER_ELEMENT);
     const geo = (o, uv) => {
@@ -160,7 +164,7 @@ export class Model {
     const G = loaded.get(id); if (G) this.dress(G, skin); else { this.wait = this.viens(id, skin); setTimeout(() => this.silhouette(skin), 12000); }
   }
   // réseau coupé : on réessaie sans fin, et une silhouette de sa couleur évite un combattant invisible
-  viens(id, skin) { return loadPerso(id).then(g => { if (!this.gone) this.dress(g, skin); }, () => { this.ko = 1; this.silhouette(skin); setTimeout(() => this.gone || this.viens(id, skin), 3000); }); }
+  viens(id, skin) { return loadPerso(id, 1).then(g => { if (!this.gone) this.dress(g, skin); }, () => { this.ko = 1; this.silhouette(skin); setTimeout(() => this.gone || this.viens(id, skin), 3000); }); }
   silhouette(skin) { if (this.gone || this.skin || this.prov) return; const h = this.ch.h, r = h * .2; this.prov = new THREE.Mesh(new THREE.CapsuleGeometry(r, h - r * 2, 4, 10), toon({ color: (this.ch.skins[skin] || this.ch.skins[0])[0] })); this.prov.castShadow = true; this.body.add(this.prov); }
   dress(G, skin) {
     if (this.prov) { this.body.remove(this.prov); this.prov.geometry.dispose(); this.prov.material.dispose(); this.prov = null; }
@@ -257,7 +261,7 @@ export function poseFighter(m, f, dt, frozen) {
     }
     case 'squat': case 'crouch': p = P.crouch; break;
     case 'land': p = P.land; break;
-    case 'air': p = f.vy > .02 ? P.jump : P.fall; m.stretch = Math.min(.12, Math.abs(f.vy) * .35); if (f.jumps < f.ch.jumps && f.sf < 18 && f.vy > 0) sx = f.sf / 18 * Math.PI * 2; break;
+    case 'air': p = f.vy > .02 ? P.jump : P.fall; m.stretch = Math.min(.12, Math.abs(f.vy) * .35); if (f.jumps < f.ch.jumps + (f.saut || 0) && f.sf < 18 && f.vy > 0) sx = f.sf / 18 * Math.PI * 2; break;
     case 'helpless': p = P.fall; sy = t * 7; break;
     case 'shield': p = P.shield; break;
     case 'roll': p = A.roll[1]; sx = Math.min(1, f.sf / 22) * Math.PI * 2 * (f.rollDir * f.face); rate = .5; break;

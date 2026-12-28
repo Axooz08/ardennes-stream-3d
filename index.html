@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ardennes Stream</title>
-<meta name="claude:search" content="Ardennes Stream est un jeu de combat de plateforme en 3D pour mobile : on fait grimper les dégâts en pourcentage puis on éjecte les adversaires hors de l'arène. Aventure en 27 étapes, vingt combattants de Charleville et des Ardennes, dix arènes des Ardennes : la Place Ducale, le Parc des Expositions, le château fort de Sedan, le Vieux Moulin, le Woinic, la citadelle de Rocroi, les Quatre Fils Aymon, les Dames de Meuse, le lac des Vieilles-Forges et la basilique de Mézières, combat jusqu'à quatre, mode Éclair en combats d'une minute, Ascension, Tournoi, Survie, épreuves, défi du jour. Commandes tactiles réglables, clavier, ou manette dans tout le jeu. Platform fighter, brawler, forêt des Ardennes. Duels en ligne entre deux joueurs.">
+<meta name="claude:search" content="Ardennes Stream est un jeu de combat de plateforme en 3D pour mobile : on fait grimper les dégâts en pourcentage puis on éjecte les adversaires hors de l'arène. Aventure en 52 étapes, équipes de trois contre trois, vingt combattants de Charleville et des Ardennes, douze arènes des Ardennes : la Place Ducale, le Parc des Expositions, le château fort de Sedan, le Vieux Moulin, le Woinic, la citadelle de Rocroi, les Quatre Fils Aymon, les Dames de Meuse, le lac des Vieilles-Forges, la basilique de Mézières, les grottes de Nichet et la fonderie de Nouzonville, combat jusqu'à quatre, mode Éclair en combats d'une minute, Ascension, Tournoi, Survie, épreuves, défi du jour. Commandes tactiles réglables, clavier, ou manette dans tout le jeu. Platform fighter, brawler, forêt des Ardennes. Duels en ligne entre deux joueurs.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone180.png">
@@ -48,6 +48,9 @@
 <link rel="modulepreload" href="js/rigs.js">
 <link rel="modulepreload" href="js/sanglier.js">
 <link rel="modulepreload" href="js/sim.js">
+<link rel="modulepreload" href="js/ballon.js">
+<link rel="modulepreload" href="js/photo.js"><link rel="modulepreload" href="js/crue.js">
+<link rel="modulepreload" href="js/dons.js">
 <link rel="modulepreload" href="js/stages.js">
 <link rel="modulepreload" href="js/view.js">
 <link rel="modulepreload" href="lib/three.module.min.js">
@@ -64,8 +67,8 @@
     <button id="prof" data-go="succes" aria-label="Niveau, missions et succès"><div id="lvl"></div><small>Missions <b id="nMis"></b></small><small>Succès <b id="nSucc"></b></small></button>
     <nav>
       <button class="big" data-go="adv">Aventure</button><button class="big lig" data-go="ligne">En ligne</button><button class="big two" data-go="versus">Combat</button><button class="big ecl" data-go="eclair">Éclair</button>
-      <button data-go="arcade">Ascension</button><button data-go="tour">Tournoi</button><button data-go="survie">Survie</button>
-      <button data-go="epr">Épreuves</button><button data-go="lesson">Leçons</button><button data-go="training">Entraînement</button>
+      <button class="q" data-go="arcade">Ascension</button><button class="q" data-go="tour">Tournoi</button><button class="q" data-go="survie">Survie</button><button class="q" data-go="trio">Équipe</button><button class="q" data-go="ballon">Ballon</button>
+      <button class="q" data-go="couronne">Couronne</button><button class="q" data-go="epr">Épreuves</button><button class="q" data-go="lesson">Leçons</button><button class="q" data-go="training">Entraînement</button>
     </nav>
   </section>
 
@@ -76,7 +79,7 @@
   </section>
 
   <section id="stages" class="scr" hidden>
-    <header><button class="back" data-back>Retour</button><h2>Choisis l'arène</h2></header>
+    <header><button class="back" data-back>Retour</button><h2>Choisis l'arène</h2><button id="stgH" aria-label="Jour ou nuit"></button></header>
     <div id="stgInfo"><h3 id="sName"></h3><p id="sSub"></p></div>
     <div id="stgList"></div><button class="big" id="stgGo">Au combat</button>
   </section>
@@ -94,13 +97,13 @@
 
   <section id="ligne" class="scr" hidden>
     <header><button class="back" data-back>Menu</button><h2>En ligne</h2><button id="liMe"></button></header>
-    <div id="liOui"><div><label for="liN">Ton pseudo</label><input id="liN" maxlength="12" placeholder="Joueur" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="big" id="liGo">Trouver un adversaire</button><p id="liE" role="status"></p><button id="liInv" hidden>Inviter un ami</button></div><ul id="liL"></ul></div>
-    <div id="liNon" hidden><h3>Pas de connexion au jeu en ligne</h3><p>Le jeu en ligne marche quand la page est ouverte dans Claude, avec un compte connecté. Pour jouer avec un ami, le jeu doit lui être partagé en l’invitant.</p><button class="big" id="liRe">Réessayer</button></div>
+    <div id="liOui"><div><label for="liN">Ton pseudo</label><input id="liN" maxlength="12" placeholder="Joueur" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><div id="liJ" role="group" aria-label="Jeu"><button>Combat</button><button>Ballon</button></div><button class="big" id="liGo">Trouver un adversaire</button><p id="liE" role="status"></p><button id="liInv" hidden>Inviter un ami</button></div><ul id="liL"></ul></div>
+    <div id="liNon" hidden><h3>Pas de connexion au jeu en ligne</h3><p id="liNonT">Le jeu en ligne marche quand la page est ouverte dans Claude, avec un compte connecté. Pour jouer avec un ami, le jeu doit lui être partagé en l’invitant.</p><button class="big" id="liRe">Réessayer</button></div>
   </section>
 
   <section id="ladder" class="scr" hidden>
-    <header><button class="back" data-back>Menu</button><h2>Ascension</h2><button class="neuf" id="ladNew">Recommencer</button></header>
-    <ol id="rungs"></ol><button class="big" id="ladGo">Combattre</button>
+    <header><button class="back" data-back>Menu</button><h2 id="ladT">Ascension</h2><button class="neuf" id="ladNew">Recommencer</button></header>
+    <ol id="rungs"></ol><ul id="ladD"></ul><button class="big" id="ladGo">Combattre</button>
   </section>
 
   <section id="tour" class="scr" hidden>
@@ -126,9 +129,9 @@
     <button id="rep" hidden><b>Ralenti</b><span>Touche pour passer</span></button><div id="banner"></div><div id="vs" hidden></div><p id="wait" hidden>Les combattants arrivent…</p><div id="ultB"><img alt=""><div><b></b><span></span></div></div>
   </section>
 
-  <section id="results" class="scr" hidden><h2 id="resT"></h2><div id="resL"></div><div class="row"><button class="big" id="resGo">Revanche</button><button id="resSel">Changer</button><button id="resHome">Menu</button></div></section>
+  <section id="results" class="scr" hidden><h2 id="resT"></h2><div id="resL"></div><div id="mots" hidden></div><div class="row"><button class="big" id="resGo">Revanche</button><button id="resSel">Changer</button><button id="resHome">Menu</button><button id="resPh" aria-label="Photo"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 4h8l1.500 3H22v13H2V7h4.500zM12 9a4.500 4.500 0 100 9 4.500 4.500 0 000-9zm0 2.200a2.300 2.300 0 110 4.600 2.300 2.300 0 010-4.600z"/></svg></button></div></section>
 
-  <section id="pause" class="modal" hidden><div><h2>Pause</h2><button class="big" id="pzGo">Reprendre</button><div id="pzT"></div><button id="pzRe">Recommencer</button><button data-go="moves">Techniques</button><button data-go="help">Commandes</button><button data-go="options">Réglages</button><button id="pzQuit">Quitter le combat</button></div></section>
+  <section id="pause" class="modal" hidden><div><h2>Pause</h2><button class="big" id="pzGo">Reprendre</button><div id="pzT"></div><button id="pzRe">Recommencer</button><button data-go="moves">Techniques</button><button data-go="help">Commandes</button><button data-go="options">Réglages</button><button id="pzPh">Photo</button><button id="pzQuit">Quitter le combat</button><ul id="pzD"></ul></div></section>
 
   <section id="help" class="modal" hidden><div class="wide"><header><h2>Commandes</h2><button data-close>Fermer</button></header>
     <p class="lead">Plus un adversaire encaisse de dégâts, plus il s'envole. Éjecte-le hors de l'écran pour lui prendre une vie.</p>
@@ -154,7 +157,10 @@
   <section id="succes" class="modal" hidden><div class="wide"><header><h2>Missions et succès</h2><button data-close>Fermer</button></header><div id="succL"></div></div></section>
   <section id="moves" class="modal" hidden><div class="wide"><header><h2 id="mvT"></h2><button data-close>Fermer</button></header><div id="mvL"></div></div></section>
   <section id="epi" class="modal" hidden><div class="wide"><h2 id="epiH">Le courant est de retour</h2><p class="lead" id="epiT"></p><p id="epiP">Avec 45 étoiles, une dernière étape s'ouvre au bout de la carte.</p><button class="big" id="epiGo">Fermer</button></div></section>
+  <section id="photo" hidden><p id="phT"></p><button id="phNon">Retour</button><button id="phQui">Cadrer</button><button class="big" id="phOui">Photo</button></section>
+  <section id="cliche" class="modal" hidden><div class="wide"><header><h2>Ta photo</h2><button data-close>Refaire</button></header><img id="clImg" alt="Photo du combat"><p id="clT"></p><button class="big" id="clOk">Enregistrer</button></div></section>
   <section id="place" hidden><p>Fais glisser les boutons où tu veux.</p><button id="plNo">Remettre à zéro</button><button class="big" id="plOk">Terminer</button></section>
+  <div id="coupe" role="alert" hidden><p>Ton téléphone a coupé l'image 3D pour libérer de la mémoire. Ta progression est gardée.</p><button class="big">Relancer le jeu</button></div>
   <div id="toast" role="status" hidden></div>
   <button id="set" data-go="options" aria-label="Réglages" hidden><svg viewBox="0 0 24 24"><path d="M3 5h9v3H3zM17 5h4v3h-4zM13 3h3v7h-3zM3 11h3v3H3zM11 11h10v3H11zM7 9h3v7H7zM3 17h11v3H3zM19 17h2v3h-2zM15 15h3v7h-3z"/></svg></button>
   <button id="fs" aria-label="Plein écran" hidden><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button>

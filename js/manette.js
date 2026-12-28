@@ -12,7 +12,7 @@ export class Manette {
   names(p = this.inp.pads()[0]) { const s = p ? p.id : ''; return MARK[/054c|sony|playstation|dualshock|dualsense|wireless controller/i.test(s) && !/xbox/i.test(s) ? 'ps' : /057e|nintendo|joy-?con|switch/i.test(s) ? 'nin' : 'xbox']; }
   label(k) { const n = this.names(), J = this.opt.padA === 'j'; return { a: J ? n[2] : n[0], s: n[1], j: J ? `${n[0]} ou ${n[3]}` : `${n[2]} ou ${n[3]}`, d: n[6], g: n[5], u: n[4], p: n[7] }[k]; }
   use(on) { if (this.on === on) return; this.on = on; if (!on && this.el) { this.el.blur(); this.el = null; this.key = null; } this.g.changed(); }
-  layer() { if (document.body.classList.contains('placing')) return document.querySelector('#place'); const m = [...document.querySelectorAll('.modal')].filter(x => !x.hidden).pop(); if (m) return m; const s = this.g.screen(); return this.g.playing() || s === 'load' || s === 'game' ? null : document.querySelector('#' + s); }
+  layer() { if (document.body.classList.contains('placing')) return document.querySelector('#place'); const m = [...document.querySelectorAll('.modal')].filter(x => !x.hidden).pop(); if (m) return m; if (document.body.classList.contains('photo')) return document.querySelector('#photo'); const s = this.g.screen(); return this.g.playing() || s === 'load' || s === 'game' ? null : document.querySelector('#' + s); }
   list(L) { const A = [...L.querySelectorAll('button:not(:disabled)')]; if (L.id === 'home') A.push(...document.querySelectorAll('#set,#fs')); return A.filter(b => b.offsetParent !== null && b.offsetWidth && getComputedStyle(b).visibility !== 'hidden'); }
   first(L, A) { const big = A.find(b => b.matches('.big')); if (L.id === 'select') return A.find(b => b.matches('#grid [aria-pressed=true]')) || big; if (L.id === 'stages') return A.find(b => b.matches('#stgList [aria-pressed=true]')) || big; return big || A.find(b => !b.matches('[data-back],[data-close]')) || A[0]; }
   near(A, r) { let b = null, bd = 1e9; for (const e of A) { const q = rect(e), d = Math.hypot(q.x + q.width / 2 - r[0], q.y + q.height / 2 - r[1]); if (d < bd) { bd = d; b = e; } } return b; }
@@ -29,7 +29,7 @@ export class Manette {
   step(now) {
     const P = this.inp.pads(); if (!P.length) return; const hit = new Set(), held = new Set(); let x = 0, y = 0, ry = 0;
     for (const p of P) { const w = this.was[p.index] ||= []; p.buttons.forEach((b, i) => { const v = b.pressed || b.value > .4; if (v) held.add(p.index + ':' + i); if (v && !w[i]) hit.add(i); w[i] = v; }); const d = i => p.buttons[i]?.pressed ? 1 : 0; const u = (Math.abs(p.axes[0]) > .55 ? Math.sign(p.axes[0]) : 0) || d(15) - d(14), v = (Math.abs(p.axes[1]) > .55 ? Math.sign(p.axes[1]) : 0) || d(13) - d(12); x ||= u; y ||= v; if (Math.abs(p.axes[3]) > .3) ry = p.axes[3]; }
-    if (hit.size || x || y || ry) this.use(true); if (!this.on) return;
+    if (hit.size) this.g.son(); if (hit.size || x || y || ry) this.use(true); if (!this.on) return;
     if (this.g.replay()) { if (hit.size) this.g.skip(); this.inp.mask = held; return; }
     const L = this.layer(); if (!L) { this.key = null; this.el = null; if (hit.has(9)) this.g.pause(true); return; }
     this.inp.mask = held; const A = this.list(L); if (!A.length) return; // les boutons encore tenus ne déclenchent rien au retour en combat

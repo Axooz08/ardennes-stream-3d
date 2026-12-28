@@ -44,6 +44,20 @@ export const EV = {
     S.vent = t > 50 && t < 300 ? e.s * Math.min(1, (t - 50) / 40, (300 - t) / 40) : 0; if (t === 45 || t === 170) S.emit('evs', { s: 'vent' });
     if (S.vent) for (const f of S.f) if (!f.dead && !f.out && !f.boss && !f.ledge && f.st !== 'spawn' && !f.lag) { if (!f.ground) f.x += S.vent * .036; else if (f.st !== 'crouch' && f.st !== 'shield' && S.onG(f, S.vent * .3)) f.x += S.vent * .02; }
   } },
+  nichet: { n: 'Les chauves-souris s’envolent !', d: 400, f(S, e, t) {
+    // trois nuées, un côté puis l'autre ; l'anneau au bord annonce le côté et la hauteur
+    const B = S.proj.filter(p => p.type === 'chauve' && p.own === S.lieu); for (const p of B) p.vy = Math.cos(p.age * .085 + p.rang * .5) * .052;
+    for (const p of B) for (const q of B) if (q.nue === p.nue) for (const n in p.hit) q.hit[n] = 1; // une nuée ne touche qu'une fois
+    for (const p of B) e['h' + p.nue] = p.hit; const k = t % 100, i = (t - k) / 100; if (i > 2) return; const s = i % 2 ? -e.s : e.s, y = [1.5, 4.7, 1.7][i];
+    if (k === 2) S.warn(-s * 7, y - .9, 66, 'zone', 1.2); if (k === 6) S.emit('evs', { s: 'chauves' });
+    if (k > 11 && k < 48 && k % 7 === 5) { const r = (k - 12) / 7; tir(S, 'chauve', { x: -s * 19, y: y + (r % 2 ? .35 : -.25), vx: s * .2, vy: 0, rang: r, nue: i, hit: { ...e['h' + i] } }); }
+  } },
+  fonderie: { n: 'La coulée !', d: 420, f(S, e, t) {
+    // la poche de fonte traverse les trois quarts de l'arène en versant : il faut courir de l'autre côté. Puis elle revient par là.
+    const C = S.proj.filter(p => p.own === S.lieu && (p.type === 'coulee' || p.type === 'poche')); for (const p of C) for (const q of C) if (q.nue === p.nue) for (const n in p.hit) q.hit[n] = 1; // une coulée ne touche qu'une fois
+    const k = t % 210, i = (t - k) / 210, s = i ? -e.s : e.s, x = s * 8.6; if (i > 1) return; if (k === 4) { S.warn(x - s * .9, 0, 66, 'zone', 1.3); S.warn(x - s * 4, 0, 66, 'zone', .8); S.emit('evs', { s: 'poche' }); }
+    if (k === 70) { for (let j = 0; j < 5; j++) tir(S, j === 4 ? 'poche' : 'coulee', { x, y: .7 + j * 1.6, vx: -s * .085, vy: 0, nue: i, bas: !j, hit: {} }); S.emit('evs', { s: 'coule' }); }
+  } },
   mezieres: { n: 'Les cloches se décrochent !', d: 340, f(S, e, t) {
     if (t < 30 || (t - 30) % 44) return; const i = (t - 30) / 44; if (i > 5) return; const x = i % 2 ? -7 + S.rand() * 14 : vise(S); S.warn(x, 0, 62, 'zone', 1.4); S.emit('evs', { s: 'cloche' }); tir(S, 'cloche', { x, y: 13.4, vx: 0, vy: -.2, face: 1 });
   } },
